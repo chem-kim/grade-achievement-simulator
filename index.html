@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="브라우저에서만 작동하는 성취도 비율 예측 및 최종 성적 계산 도구"
+    />
+    <title>성취도 비율 시뮬레이터</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">학기말 성적 도구</p>
+          <h1>성취도 비율 시뮬레이터</h1>
+        </div>
+        <div class="header-actions">
+          <span class="privacy-note">
+            <i data-lucide="shield-check"></i>
+            브라우저 안에서만 처리 · 자동 저장 안 함
+          </span>
+          <button class="button button-ghost" id="reset-button" type="button">
+            <i data-lucide="trash-2"></i>
+            모든 데이터 지우기
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="control-panel">
+          <section class="panel-section">
+            <div class="section-heading">
+              <div>
+                <span class="step-number">1</span>
+                <h2>자료 업로드</h2>
+              </div>
+              <span class="section-status" id="file-count">0개</span>
+            </div>
+            <label class="drop-zone" id="drop-zone" for="file-input">
+              <i data-lucide="file-up"></i>
+              <strong>엑셀·CSV 파일 선택</strong>
+              <span>여러 파일을 한 번에 올릴 수 있습니다</span>
+              <input
+                id="file-input"
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                multiple
+              />
+            </label>
+            <div class="file-list empty-state" id="file-list">
+              아직 선택한 파일이 없습니다.
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-heading">
+              <div>
+                <span class="step-number">2</span>
+                <h2>계산 설정</h2>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">성취도 체계</span>
+              <div class="segmented-control" role="group" aria-label="성취도 체계">
+                <button class="segment active" type="button" data-scheme="five">2학년 A~E</button>
+                <button class="segment" type="button" data-scheme="six">1학년 A~I</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-label">계산 방식</span>
+              <div class="segmented-control" role="group" aria-label="계산 방식">
+                <button class="segment active" type="button" data-mode="final">최종 계산</button>
+                <button class="segment" type="button" data-mode="simulation">예상 시뮬레이션</button>
+              </div>
+            </div>
+
+            <div class="simulation-option hidden" id="simulation-option">
+              <label class="check-row">
+                <input id="assume-exam2" type="checkbox" checked />
+                <span>2회고사 점수를 1회고사와 같게 가정</span>
+              </label>
+              <p class="simulation-help">2회 분할점수 미입력 시 1회 분할점수를 기준값으로 사용합니다.</p>
+            </div>
+
+            <div class="field-group hidden" id="adjustment-target-group">
+              <span class="field-label">조정 대상</span>
+              <div class="segmented-control" role="group" aria-label="분할점수 조정 대상">
+                <button class="segment active" type="button" data-adjustment-target="exam2">2회 분할점수</button>
+                <button class="segment" type="button" data-adjustment-target="performance">수행 분할점수</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <span class="field-label">학기말 반영비율</span>
+                <span class="sum-indicator" id="term-weight-sum">합계 100%</span>
+              </div>
+              <div class="weight-grid">
+                <label>
+                  <span>1회고사</span>
+                  <span class="input-suffix">
+                    <input id="exam1-weight" type="number" min="0" max="100" step="1" value="35" />
+                    <b>%</b>
+                  </span>
+                </label>
+                <label>
+                  <span>2회고사</span>
+                  <span class="input-suffix">
+                    <input id="exam2-weight" type="number" min="0" max="100" step="1" value="35" />
+                    <b>%</b>
+                  </span>
+                </label>
+                <label>
+                  <span>수행 전체</span>
+                  <span class="input-suffix">
+                    <input id="performance-weight" type="number" min="0" max="100" step="1" value="30" />
+                    <b>%</b>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <span class="field-label">수행평가 내부비율</span>
+                <span class="sum-indicator neutral" id="performance-weight-sum">파일을 올려주세요</span>
+              </div>
+              <div id="performance-settings" class="compact-list">
+                <p class="muted-message">수행평가 파일이 인식되면 활동별 비율을 설정할 수 있습니다.</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">수행평가 분할점수</span>
+              <div class="cutoff-grid">
+                <label><span>A</span><input id="perf-cutoff-a" type="number" step="0.1" value="90" /></label>
+                <label><span>B</span><input id="perf-cutoff-b" type="number" step="0.1" value="80" /></label>
+                <label><span>C</span><input id="perf-cutoff-c" type="number" step="0.1" value="70" /></label>
+                <label><span>D</span><input id="perf-cutoff-d" type="number" step="0.1" value="60" /></label>
+                <label class="hidden" id="perf-cutoff-i-row"><span>E/I</span><input id="perf-cutoff-i" type="number" step="0.1" value="40" /></label>
+              </div>
+            </div>
+
+            <div class="field-group simulation-target" id="target-a-group">
+              <span class="field-label">목표 A 성취도 비율</span>
+              <label class="range-row">
+                <input id="target-a-range" type="range" min="0" max="100" step="0.1" value="23" />
+                <span class="input-suffix compact">
+                  <input id="target-a" type="number" min="0" max="100" step="0.1" value="23" />
+                  <b>%</b>
+                </span>
+              </label>
+            </div>
+
+            <div class="simulation-option hidden" id="i-goal-info">
+              <span class="check-row"><i data-lucide="badge-check"></i> I(미도달) 0명 목표</span>
+            </div>
+          </section>
+
+          <div class="sticky-action">
+            <p id="action-message">필요한 파일을 선택한 뒤 계산을 시작하세요.</p>
+            <button class="button button-primary button-large" id="calculate-button" type="button">
+              <i data-lucide="calculator"></i>
+              분석 시작
+            </button>
+          </div>
+        </aside>
+
+        <section class="results-panel">
+          <nav class="tabs" aria-label="결과 보기">
+            <button class="tab active" type="button" data-tab="overview">전체 요약</button>
+            <button class="tab" type="button" data-tab="validation">자료 점검 <span id="issue-tab-count"></span></button>
+            <button class="tab" type="button" data-tab="simulation">추천 분할점수</button>
+            <button class="tab" type="button" data-tab="students">학생별 결과</button>
+          </nav>
+
+          <div class="result-empty" id="result-empty">
+            <div class="empty-visual"><i data-lucide="bar-chart-3"></i></div>
+            <h2>분석 결과가 여기에 표시됩니다</h2>
+            <p>자료를 올리고 역할과 반영비율을 확인한 뒤 분석을 시작하세요.</p>
+          </div>
+
+          <div class="result-content hidden" id="result-content">
+            <section class="tab-panel active" data-panel="overview">
+              <div class="metric-grid" id="metric-grid"></div>
+
+              <div class="summary-grid">
+                <section class="data-section">
+                  <div class="data-section-heading">
+                    <div>
+                      <p class="eyebrow">ACHIEVEMENT</p>
+                      <h2>성취도 분포</h2>
+                    </div>
+                    <span id="achievement-denominator"></span>
+                  </div>
+                  <div class="distribution-chart" id="achievement-chart"></div>
+                </section>
+
+                <section class="data-section">
+                  <div class="data-section-heading">
+                    <div>
+                      <p class="eyebrow">GRADE</p>
+                      <h2>등급 분포</h2>
+                    </div>
+                    <span>공동순위 반영</span>
+                  </div>
+                  <div class="distribution-chart" id="grade-chart"></div>
+                </section>
+              </div>
+
+              <section class="data-section cutoff-summary">
+                <div class="data-section-heading">
+                  <div>
+                    <p class="eyebrow">CUT OFF</p>
+                    <h2>최종 성취도 기준</h2>
+                  </div>
+                  <span id="cutoff-source-label">가중 기준을 정수 반올림해 판정</span>
+                </div>
+                <div class="cutoff-result-grid" id="cutoff-result-grid"></div>
+              </section>
+            </section>
+
+            <section class="tab-panel" data-panel="validation">
+              <section class="data-section">
+                <div class="data-section-heading">
+                  <div>
+                    <p class="eyebrow">DATA CHECK</p>
+                    <h2>자료 점검</h2>
+                  </div>
+                </div>
+                <div class="validation-metrics" id="validation-metrics"></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>구분</th>
+                        <th>반/번호</th>
+                        <th>성명</th>
+                        <th>상세 내용</th>
+                        <th>처리 상태</th>
+                      </tr>
+                    </thead>
+                    <tbody id="validation-table-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <section class="tab-panel" data-panel="simulation">
+              <section class="data-section">
+                <div class="data-section-heading">
+                  <div>
+                    <p class="eyebrow">SIMULATION</p>
+                    <h2 id="candidate-title">2회고사 A 분할점수 후보</h2>
+                  </div>
+                  <span id="simulation-target-label">목표 A 23%</span>
+                </div>
+                <p class="section-description" id="candidate-description">
+                  다른 조건은 그대로 두고 2회고사 A 기준만 바꿨을 때 목표 비율에 가까운 후보입니다.
+                </p>
+                <div class="candidate-list" id="candidate-list"></div>
+                <div class="profile-heading">
+                  <div>
+                    <p class="eyebrow">FULL CUT OFF</p>
+                    <h3 id="profile-title">전체 성취도 분할점수 후보</h3>
+                  </div>
+                  <span>경계 간격 5점 단위</span>
+                </div>
+                <div class="profile-list" id="profile-list"></div>
+              </section>
+            </section>
+
+            <section class="tab-panel" data-panel="students">
+              <section class="data-section student-section">
+                <div class="student-toolbar">
+                  <div>
+                    <p class="eyebrow">STUDENTS</p>
+                    <h2>학생별 결과</h2>
+                  </div>
+                  <div class="toolbar-actions">
+                    <label class="search-field">
+                      <i data-lucide="search"></i>
+                      <input id="student-search" type="search" placeholder="성명 또는 반/번호 검색" />
+                    </label>
+                    <select id="achievement-filter" aria-label="성취도 필터">
+                      <option value="">전체 성취도</option>
+                      <option value="A">A</option>
+                      <option value="B">B</option>
+                      <option value="C">C</option>
+                      <option value="D">D</option>
+                      <option value="E">E</option>
+                      <option value="I" id="achievement-filter-i" class="hidden">I</option>
+                      <option value="확인필요">확인필요</option>
+                    </select>
+                    <select id="grade-filter" aria-label="등급 필터">
+                      <option value="">전체 등급</option>
+                      <option value="1">1등급</option>
+                      <option value="2">2등급</option>
+                      <option value="3">3등급</option>
+                      <option value="4">4등급</option>
+                      <option value="5">5등급</option>
+                      <option value="확인필요">확인필요</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="table-wrap student-table-wrap">
+                  <table class="student-table">
+                    <thead>
+                      <tr>
+                        <th>순위</th>
+                        <th>반/번호</th>
+                        <th>성명</th>
+                        <th>1회</th>
+                        <th>2회</th>
+                        <th>수행최종</th>
+                        <th>최종점수</th>
+                        <th>판정점수</th>
+                        <th>성취도</th>
+                        <th>등급</th>
+                        <th>상태</th>
+                      </tr>
+                    </thead>
+                    <tbody id="student-table-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <div class="download-bar">
+              <span><i data-lucide="download"></i> 결과 내려받기</span>
+              <div>
+                <button class="button button-secondary" id="download-html" type="button">분석결과 HTML</button>
+                <button class="button button-secondary" id="download-excel" type="button">학생별 결과 Excel</button>
+                <button class="button button-secondary" id="download-csv" type="button">성취도 요약 CSV</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
