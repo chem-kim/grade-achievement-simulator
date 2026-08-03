@@ -201,7 +201,13 @@ button {
 
 .drop-zone span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.drop-zone .drop-zone-hint {
+  color: #78847f;
+  font-size: 9px;
 }
 
 .drop-zone input {
