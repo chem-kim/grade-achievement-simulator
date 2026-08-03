@@ -211,6 +211,72 @@ button {
   opacity: 0;
 }
 
+.upload-guide {
+  margin-top: 9px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.upload-guide summary {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #355247;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.upload-guide summary::-webkit-details-marker {
+  display: none;
+}
+
+.upload-guide summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upload-guide summary svg {
+  width: 14px;
+  height: 14px;
+}
+
+.upload-guide .guide-chevron {
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.upload-guide[open] .guide-chevron {
+  transform: rotate(180deg);
+}
+
+.upload-guide-content {
+  padding: 2px 0 10px;
+}
+
+.upload-guide-row {
+  padding: 8px 0;
+  border-top: 1px solid #e8ece9;
+}
+
+.upload-guide-row strong {
+  display: block;
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.upload-guide-row p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
 .file-list {
   margin-top: 10px;
   display: grid;
