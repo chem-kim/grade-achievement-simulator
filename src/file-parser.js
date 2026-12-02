@@ -138,7 +138,9 @@ export function parseCutoffRows(rows) {
     rows[headerIndex + 1];
 
   const cutoffs = {};
-  const levels = indexes.I >= 0 ? ["A", "B", "C", "D", "I"] : ["A", "B", "C", "D"];
+  const hasI =
+    indexes.I >= 0 && String(averageRow?.[indexes.I] ?? "").trim() !== "";
+  const levels = hasI ? ["A", "B", "C", "D", "I"] : ["A", "B", "C", "D"];
   for (const level of levels) {
     const value = Number(String(averageRow?.[indexes[level]] ?? "").replace(/,/g, ""));
     if (!Number.isFinite(value)) throw new Error(`${level} 분할점수를 읽지 못했습니다.`);
@@ -166,8 +168,6 @@ export function parseFinalCutoffRows(rows) {
       (value) => value.includes("E/미도달") || value === "E/I",
     ),
   };
-  const levels =
-    indexes.I >= 0 ? ["A", "B", "C", "D", "I"] : ["A", "B", "C", "D"];
   const detailHeaderIndex = rows.findIndex((row) =>
     row.some((cell) => normalizeHeader(cell).includes("정기시험/수행평가구분")),
   );
@@ -182,6 +182,11 @@ export function parseFinalCutoffRows(rows) {
     row.some((cell) => normalizeHeader(cell).includes("학기말최종추정분할점수")),
   );
   if (!finalRow) throw new Error("학기말 최종 추정분할점수 행을 찾지 못했습니다.");
+  // E/미도달 칸이 비어 있으면(미도달 대상이 없는 과목) A~D만 사용한다.
+  const levels =
+    indexes.I >= 0 && parseNumericCell(finalRow[indexes.I]) !== null
+      ? ["A", "B", "C", "D", "I"]
+      : ["A", "B", "C", "D"];
 
   const exam1Row = dataRows.find((row) =>
     /1회고사|1차고사|중간/.test(String(row[itemIndex] ?? "")),
